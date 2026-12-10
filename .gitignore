@@ -10,3 +10,10 @@
 *.gko
 *.drl
 *.xln
+
+# DipTrace backups
+*~
+
+# PlatformIO
+.pio/
+firmware/include/secrets.h
