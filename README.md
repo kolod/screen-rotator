@@ -1,0 +1,102 @@
+# Screen Rotator
+
+A small USB device that makes a pivoting monitor rotate the Windows desktop on its own.
+Plug it into a USB port on the monitor, turn the monitor to portrait, and the screen
+orientation follows, with no hotkeys and no display settings dialog.
+
+## How it works
+
+```
+ ┌───────────── monitor ─────────────┐
+ │  USB port ── [Screen Rotator]     │        Wi-Fi         ┌──────── PC ────────┐
+ │               ESP8266 + IMU  ─────┼──────────────────────▶ Screen Rotator app │
+ └───────────────────────────────────┘  "rotation: 90"      │ rotates display #2 │
+                                                            └────────────────────┘
+```
+
+1. The device sits in a USB port on the monitor and takes power from it. Because it moves
+   with the monitor, its accelerometer sees which way the screen is turned.
+2. When the orientation changes (0°, 90°, 180°, 270°) and stays stable for a moment,
+   the device sends a message over the home Wi-Fi network to the PC.
+3. The PC app runs a small server, receives the message, works out which display the
+   device belongs to, and changes that display's orientation.
+
+The USB port only supplies power: the device needs no driver and no data connection to
+the PC, so it works with any monitor that has a powered USB port.
+
+## The device
+
+- ESP-12F (ESP8266) Wi-Fi module and MPU-6500 motion sensor on a 20 × 28 mm board
+  with a USB-A plug.
+- Optional on-board USB-serial converter (CH343P) for flashing and debugging.
+- Detects four orientations with debounce, and ignores the moment when the monitor is
+  lying flat or caught halfway through a turn.
+
+### Setup web page
+
+On first start, or when it cannot reach its saved network, the device opens its own
+Wi-Fi access point (`screen-rotator-XXXX`) with a setup page (captive portal).
+From any phone or laptop the user can:
+
+- pick the home network from a scan list and enter its password;
+- find the PC app on the network automatically (mDNS) or enter its address by hand;
+- register the device with the app, giving it a readable name such as "Left monitor";
+- see the live orientation and sensor readings, which helps with mounting;
+- update the firmware and reset the device to factory settings.
+
+Settings are stored in the device's flash and survive power loss. After setup, the page
+stays available on the home network at `http://screen-rotator-XXXX.local`.
+
+## The PC app
+
+A tray application for Windows that:
+
+- runs a server on the local network and announces it over mDNS, so devices find it
+  without typing an IP address;
+- accepts device registration and keeps a list of known devices, each linked to one display;
+- rotates the linked display when its device reports a new orientation;
+- leaves displays without a device alone: not every monitor needs a sensor;
+- shows device status (online, last orientation, signal strength) and lets the user
+  pause automatic rotation.
+
+### Setup mode
+
+Setup mode is a guided wizard, run once after adding a device or changing the desk layout.
+
+**Linking a device to a display.** The app shows a large number on every screen and asks
+the user to turn the monitor that carries the sensor. The device that reports a change is
+the one being turned; the user then clicks the matching screen. Repeat for each device.
+
+**Sensor calibration.** The device can sit in a USB port on any side of the monitor and at
+any angle, so the app records the sensor reading in normal landscape position and after
+one turn. From these two readings it computes the device's own axis mapping, and no
+firmware change is needed for a different mounting.
+
+**Smooth cursor movement between screens.** Rotating a display swaps its width and height,
+and Windows then moves it in the desktop layout. The edges of neighbouring screens stop
+lining up, and the cursor gets stuck or jumps when crossing between them. In setup mode
+the user arranges the screens once for each orientation they actually use. The app saves
+these layouts and restores the matching one after every rotation, so the screens stay
+aligned the way they stand on the desk. When no saved layout exists, the app keeps the
+rotated screen centred where it was.
+
+## Repository
+
+| Folder | Contents |
+|---|---|
+| [hardware/](hardware/) | DipTrace schematic, PCB, libraries, 3D models, BOM and circuit description |
+| [firmware/](firmware/) | ESP8266 firmware (PlatformIO, Arduino core) |
+| [software/](software/) | PC app (not started) |
+
+Gerber files are not kept in the repository; they are published with each release.
+
+## Status
+
+| Part | State |
+|---|---|
+| Hardware | First revision built and working. Known issue: MPU-6500 REGOUT capacitor missing, no I2C pull-ups (see [hardware/readme.md](hardware/readme.md)) |
+| Firmware | Sensor reading, orientation detection, Wi-Fi with compile-time credentials, OTA updates, UDP broadcast of the orientation. Setup web page and app registration not yet done |
+| PC app | Not started |
+
+Opening `screen-rotator.code-workspace` in VS Code gives each part its own workspace
+folder, so the PlatformIO extension picks up the firmware project.

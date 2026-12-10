@@ -1,0 +1,12 @@
+{
+  "folders": [
+    { "name": "firmware", "path": "firmware" },
+    { "name": "hardware", "path": "hardware" },
+    { "name": "software", "path": "software" }
+  ],
+  "settings": {
+    "workbench.editorAssociations": {
+      "*.md": "vscode.markdown.preview.editor"
+    }
+  }
+}
