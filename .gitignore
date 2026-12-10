@@ -1,0 +1,12 @@
+# Gerber / fabrication outputs — published as release assets, not source
+*.zip
+*.gbr
+*.gbl
+*.gtl
+*.gbs
+*.gts
+*.gbo
+*.gto
+*.gko
+*.drl
+*.xln
