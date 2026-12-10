@@ -16,4 +16,3 @@
 
 # PlatformIO
 .pio/
-firmware/include/secrets.h

@@ -38,7 +38,8 @@ On first start, or when it cannot reach its saved network, the device opens its 
 Wi-Fi access point (`screen-rotator-XXXX`) with a setup page (captive portal).
 From any phone or laptop the user can:
 
-- pick the home network from a scan list and enter its password;
+- save up to five Wi-Fi networks (home, office, phone hotspot); the device connects to
+  the strongest one in range;
 - find the PC app on the network automatically (mDNS) or enter its address by hand;
 - register the device with the app, giving it a readable name such as "Left monitor";
 - see the live orientation and sensor readings, which helps with mounting;
@@ -96,7 +97,7 @@ Gerber files are not kept in the repository; they are published with each releas
 | Part | State |
 |---|---|
 | Hardware | First revision built and working. Known issue: MPU-6500 REGOUT capacitor missing, no I2C pull-ups (see [hardware/readme.md](hardware/readme.md)) |
-| Firmware | Sensor reading, orientation detection, Wi-Fi with compile-time credentials, OTA updates, UDP broadcast of the orientation. Setup web page and app registration not yet done |
+| Firmware | Sensor reading, orientation detection, setup web page with captive portal, up to 5 saved networks, device password, OTA updates, UDP message with the orientation. Registration with the PC app and firmware upload from the page not yet done |
 | PC app | Not started |
 
 Opening `screen-rotator.code-workspace` in VS Code gives each part its own workspace

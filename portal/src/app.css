@@ -46,6 +46,26 @@ button[type='submit'] {
   border-radius: 0.25rem;
 }
 
+button.danger {
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 0.25rem;
+}
+
+.saved {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.saved li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;

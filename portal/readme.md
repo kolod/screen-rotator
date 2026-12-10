@@ -29,14 +29,24 @@ Run `npm run build` after every portal change, then rebuild the firmware.
 
 ## Device API
 
-All bodies are JSON.
+All bodies are JSON. Errors return `{error: "<message>"}` with a 4xx/5xx status.
+
+When a device password is set, every request needs HTTP Basic auth with user `admin`
+and that password; the browser asks for it once when the page opens.
 
 | Method | Path | Body / response |
 |---|---|---|
-| GET | `/api/status` | `{id, version, rotation, accel:{x,y,z}, wifi:{ssid, connected, ip, rssi}, server:{host, port, name, registered}}` |
-| GET | `/api/networks` | `[{ssid, rssi, secure}]` |
-| POST | `/api/wifi` | `{ssid, password}` → `{ok}` |
-| POST | `/api/server` | `{name, host, port}` → `{ok}`; empty `host` means find the PC app via mDNS |
+| GET | `/` | The portal page (gzipped HTML) |
+| GET | `/api/status` | `{id, version, rotation, sensorOk, accel:{x,y,z}, wifi:{ssid, connected, ip, rssi, setupAp}, server:{host, port, name, registered}, passwordSet}` |
+| GET | `/api/networks` | Scan for networks in range: `[{ssid, rssi, secure}]`. Takes about 2 s |
+| GET | `/api/wifi` | Saved networks: `[{ssid}]`. Passwords are never returned |
+| POST | `/api/wifi` | `{ssid, password}` → `{ok}`. Adds a network, or replaces the password of a saved one. Password empty (open network) or 8-64 characters. `409` when 5 networks are already saved |
+| DELETE | `/api/wifi?ssid=<name>` | Forgets a saved network → `{ok}` |
+| POST | `/api/server` | `{name, host, port}` → `{ok}`; empty `host` means broadcast on the local network |
+| POST | `/api/password` | `{password}` (8-64 characters) → `{ok}`. Sets the device password, also used for OTA updates |
+| POST | `/api/factory-reset` | Erases all settings and restarts → `{ok}` |
 
 `rotation` is 0, 90, 180, 270, or -1 when unknown.
-Keep `src/lib/api.ts`, `scripts/mock-device.ts` and the firmware in step with this table.
+The device keeps up to 5 networks and connects to the strongest one in range
+(`ESP8266WiFiMulti`), so it can move between home, office and a hotspot without new setup.
+Keep `src/lib/api.ts`, `scripts/mock-device.ts` and `firmware/src/web.cpp` in step with this table.

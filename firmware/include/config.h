@@ -28,7 +28,22 @@ constexpr float MIN_PLANE_G = 0.5f;            // ignore when the screen lies fl
 constexpr float SNAP_TOLERANCE_DEG = 30.0f;    // accept +-30 deg around 0/90/180/270
 constexpr uint32_t STABLE_TIME_MS = 500;       // orientation must hold this long
 
+// ---- Firmware ----
+constexpr char FW_VERSION[] = "0.2.0";
+
 // ---- Network ----
-constexpr char DEVICE_HOSTNAME[] = "screen-rotator";
-constexpr uint16_t UDP_PORT = 4210;            // orientation broadcast port
-constexpr uint32_t HEARTBEAT_PERIOD_MS = 5000; // resend current state periodically
+// Device ID, hostname and setup access point name: "<prefix>-xxxx",
+// where xxxx are the last two bytes of the MAC address.
+constexpr char DEVICE_ID_PREFIX[] = "screen-rotator";
+constexpr uint16_t DEFAULT_SERVER_PORT = 4210;  // PC app port; also the UDP broadcast port
+constexpr uint32_t HEARTBEAT_PERIOD_MS = 5000;  // resend current state periodically
+
+constexpr uint8_t MAX_NETWORKS = 5;             // saved Wi-Fi networks
+constexpr uint32_t WIFI_ATTEMPT_TIMEOUT_MS = 8000;
+constexpr uint32_t WIFI_RETRY_PERIOD_MS = 15000;      // between connection attempts
+constexpr uint32_t WIFI_RETRY_PERIOD_AP_MS = 60000;   // same, while someone may use the setup page
+constexpr uint32_t SETUP_AP_AFTER_MS = 60000;         // open the setup AP after this long offline
+constexpr uint32_t SETUP_AP_LINGER_MS = 120000;       // keep it this long after connecting
+
+// ---- Web portal ----
+constexpr char WEB_USER[] = "admin";            // user name for the device password

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { api, type Network, type Status } from './lib/api'
+  import { api, MAX_SAVED_NETWORKS, type Network, type SavedNetwork, type Status } from './lib/api'
 
   let status = $state<Status | null>(null)
   let error = $state('')
 
+  let saved = $state<SavedNetwork[]>([])
   let networks = $state<Network[]>([])
   let scanning = $state(false)
   let ssid = $state('')
@@ -14,7 +15,35 @@
   let serverHost = $state('')
   let serverPort = $state(4210)
 
+  let newPassword = $state('')
+  let confirmPassword = $state('')
+
   let message = $state('')
+
+  async function savePassword(event: SubmitEvent) {
+    event.preventDefault()
+    if (newPassword !== confirmPassword) {
+      error = 'Passwords do not match'
+      return
+    }
+    try {
+      await api.setPassword(newPassword)
+      message = 'Password saved. The browser will ask for it: user "admin".'
+      newPassword = confirmPassword = ''
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  async function factoryReset() {
+    if (!confirm('Erase all settings (networks, PC app, password) and restart the device?')) return
+    try {
+      await api.factoryReset()
+      message = `Settings erased. The device restarts and opens its setup network ${status?.id ?? ''}.`
+    } catch (e) {
+      error = String(e)
+    }
+  }
 
   async function refresh() {
     try {
@@ -36,11 +65,40 @@
     }
   }
 
-  async function saveWifi(event: SubmitEvent) {
+  async function loadSaved() {
+    try {
+      saved = await api.savedNetworks()
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  const isSaved = (name: string) => saved.some((n) => n.ssid === name)
+  const isFull = $derived(saved.length >= MAX_SAVED_NETWORKS)
+
+  async function saveNetwork(event: SubmitEvent) {
     event.preventDefault()
-    await api.saveWifi(ssid, password)
-    message = `Connecting to ${ssid}…`
-    password = ''
+    try {
+      const updating = isSaved(ssid)
+      await api.saveNetwork(ssid, password)
+      message = updating ? `Password for ${ssid} updated` : `${ssid} saved`
+      password = ''
+      ssid = ''
+      await loadSaved()
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  async function forget(name: string) {
+    if (!confirm(`Forget ${name}?`)) return
+    try {
+      await api.forgetNetwork(name)
+      message = `${name} removed`
+      await loadSaved()
+    } catch (e) {
+      error = String(e)
+    }
   }
 
   async function saveServer(event: SubmitEvent) {
@@ -52,12 +110,12 @@
   onMount(() => {
     refresh().then(() => {
       if (status) {
-        ssid = status.wifi.ssid
         deviceName = status.server.name
         serverHost = status.server.host
         serverPort = status.server.port
       }
     })
+    loadSaved()
     scan()
     const timer = setInterval(refresh, 1000)
     return () => clearInterval(timer)
@@ -78,7 +136,11 @@
         <dt>Rotation</dt>
         <dd>{status.rotation >= 0 ? `${status.rotation}°` : 'unknown'}</dd>
         <dt>Sensor</dt>
-        <dd>x {status.accel.x.toFixed(2)} · y {status.accel.y.toFixed(2)} · z {status.accel.z.toFixed(2)} g</dd>
+        <dd>
+          {#if status.sensorOk}
+            x {status.accel.x.toFixed(2)} · y {status.accel.y.toFixed(2)} · z {status.accel.z.toFixed(2)} g
+          {:else}<span class="error">not responding</span>{/if}
+        </dd>
         <dt>Wi-Fi</dt>
         <dd>
           {#if status.wifi.connected}{status.wifi.ssid} · {status.wifi.ip} · {status.wifi.rssi} dBm{:else}not connected{/if}
@@ -92,23 +154,49 @@
   </section>
 
   <section>
-    <h2>Home network</h2>
-    <form onsubmit={saveWifi}>
+    <h2>Wi-Fi networks</h2>
+    <p class="muted">
+      The device connects to the strongest saved network in range. Up to {MAX_SAVED_NETWORKS} networks.
+    </p>
+
+    {#if saved.length}
+      <ul class="saved">
+        {#each saved as n (n.ssid)}
+          <li>
+            <span>
+              {n.ssid}
+              {#if status?.wifi.connected && status.wifi.ssid === n.ssid}<span class="ok">· connected</span>{/if}
+            </span>
+            <button type="button" onclick={() => forget(n.ssid)}>Forget</button>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="muted">No saved networks.</p>
+    {/if}
+
+    <h3>Add network</h3>
+    <form onsubmit={saveNetwork}>
       <label>
         Network
-        <select bind:value={ssid} required>
-          <option value="" disabled>Select a network</option>
+        <input bind:value={ssid} list="scanned" placeholder="Pick from the list or type a name" required />
+        <datalist id="scanned">
           {#each networks as n (n.ssid)}
-            <option value={n.ssid}>{n.ssid} ({n.rssi} dBm{n.secure ? '' : ', open'})</option>
+            <option value={n.ssid}>{n.rssi} dBm{n.secure ? '' : ', open'}{isSaved(n.ssid) ? ', saved' : ''}</option>
           {/each}
-        </select>
+        </datalist>
       </label>
       <button type="button" onclick={scan} disabled={scanning}>{scanning ? 'Scanning…' : 'Rescan'}</button>
       <label>
         Password
-        <input type="password" bind:value={password} autocomplete="current-password" />
+        <input type="password" bind:value={password} autocomplete="new-password" />
       </label>
-      <button type="submit" disabled={!ssid}>Connect</button>
+      {#if isFull && !isSaved(ssid)}
+        <p class="error">The list is full: forget a network first.</p>
+      {/if}
+      <button type="submit" disabled={!ssid || (isFull && !isSaved(ssid))}>
+        {isSaved(ssid) ? 'Update password' : 'Save'}
+      </button>
     </form>
   </section>
 
@@ -121,7 +209,7 @@
       </label>
       <label>
         Server address
-        <input bind:value={serverHost} placeholder="found automatically" />
+        <input bind:value={serverHost} placeholder="empty = broadcast to the local network" />
       </label>
       <label>
         Port
@@ -129,5 +217,36 @@
       </label>
       <button type="submit">Save</button>
     </form>
+  </section>
+
+  <section>
+    <h2>Device password</h2>
+    <p class="muted">
+      {#if status?.passwordSet}
+        Protects this page and firmware updates over Wi-Fi. User name: admin.
+      {:else}
+        <span class="error">Not set:</span> anyone on the network can change the settings.
+      {/if}
+    </p>
+    <form onsubmit={savePassword}>
+      <label>
+        New password
+        <input type="password" bind:value={newPassword} minlength="8" maxlength="64" autocomplete="new-password" required />
+      </label>
+      <label>
+        Repeat password
+        <input type="password" bind:value={confirmPassword} autocomplete="new-password" required />
+      </label>
+      <button type="submit">{status?.passwordSet ? 'Change password' : 'Set password'}</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Reset</h2>
+    <p class="muted">
+      Erases networks, PC app settings and the password. Also available over USB serial: type
+      <code>factory-reset</code>.
+    </p>
+    <button type="button" class="danger" onclick={factoryReset}>Factory reset</button>
   </section>
 </main>
