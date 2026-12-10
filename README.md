@@ -88,7 +88,7 @@ rotated screen centred where it was.
 | [hardware/](hardware/) | DipTrace schematic, PCB, libraries, 3D models, BOM and circuit description |
 | [firmware/](firmware/) | ESP8266 firmware (PlatformIO, Arduino core) |
 | [portal/](portal/) | Device setup web page (Svelte), embedded into the firmware |
-| [software/](software/) | PC app (not started) |
+| [software/](software/) | PC tray app (C#, WinUI 3) |
 
 Gerber files are not kept in the repository; they are published with each release.
 
@@ -98,7 +98,7 @@ Gerber files are not kept in the repository; they are published with each releas
 |---|---|
 | Hardware | First revision built and working. Known issue: MPU-6500 REGOUT capacitor missing, no I2C pull-ups (see [hardware/readme.md](hardware/readme.md)) |
 | Firmware | Sensor reading, orientation detection, setup web page with captive portal, up to 5 saved networks, device password, OTA updates, UDP message with the orientation. Registration with the PC app and firmware upload from the page not yet done |
-| PC app | Not started |
+| PC app | Tray app (WinUI 3, .NET 11): receives device messages, links devices to monitors, rotates linked monitors, pause. Setup mode, mDNS and autostart not yet done |
 
 Opening `screen-rotator.code-workspace` in VS Code gives each part its own workspace
 folder, so the PlatformIO extension picks up the firmware project.
