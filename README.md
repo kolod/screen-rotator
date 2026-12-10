@@ -86,6 +86,7 @@ rotated screen centred where it was.
 |---|---|
 | [hardware/](hardware/) | DipTrace schematic, PCB, libraries, 3D models, BOM and circuit description |
 | [firmware/](firmware/) | ESP8266 firmware (PlatformIO, Arduino core) |
+| [portal/](portal/) | Device setup web page (Svelte), embedded into the firmware |
 | [software/](software/) | PC app (not started) |
 
 Gerber files are not kept in the repository; they are published with each release.
