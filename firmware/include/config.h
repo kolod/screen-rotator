@@ -43,7 +43,11 @@ constexpr uint32_t WIFI_ATTEMPT_TIMEOUT_MS = 8000;
 constexpr uint32_t WIFI_RETRY_PERIOD_MS = 15000;      // between connection attempts
 constexpr uint32_t WIFI_RETRY_PERIOD_AP_MS = 60000;   // same, while someone may use the setup page
 constexpr uint32_t SETUP_AP_AFTER_MS = 60000;         // open the setup AP after this long offline
-constexpr uint32_t SETUP_AP_LINGER_MS = 120000;       // keep it this long after connecting
+// After joining a network the setup AP closes once nobody has been connected
+// to it for SETUP_AP_EMPTY_MS, and at the latest after SETUP_AP_LINGER_MS.
+// The delay lets a phone on the setup AP see that the connection worked.
+constexpr uint32_t SETUP_AP_EMPTY_MS = 5000;
+constexpr uint32_t SETUP_AP_LINGER_MS = 120000;
 
 // ---- Web portal ----
 constexpr char WEB_USER[] = "admin";            // user name for the device password

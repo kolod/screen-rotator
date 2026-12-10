@@ -45,6 +45,7 @@ bool servicesStarted = false;
 bool reloadPending = false;
 uint32_t offlineSinceMs = 0;
 uint32_t connectedSinceMs = 0;
+uint32_t apEmptySinceMs = 0;  // 0 = someone is connected to the setup AP
 
 // Copies finished scan results into scanCache. Returns false if no scan finished.
 bool collectScan() {
@@ -115,7 +116,18 @@ void stopAp() {
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_STA);
     apOn = false;
+    apEmptySinceMs = 0;
     Serial.println("[net] setup AP closed");
+}
+
+void closeApWhenDone(uint32_t now) {
+    if (WiFi.softAPgetStationNum() > 0) {
+        apEmptySinceMs = 0;
+    } else if (!apEmptySinceMs) {
+        apEmptySinceMs = now;
+    }
+    const bool empty = apEmptySinceMs && now - apEmptySinceMs >= SETUP_AP_EMPTY_MS;
+    if (empty || now - connectedSinceMs >= SETUP_AP_LINGER_MS) stopAp();
 }
 
 void onConnected(uint32_t now) {
@@ -233,7 +245,7 @@ void loop() {
     const bool conn = link == Link::CONNECTED;
 
     if (!apOn && !conn && (s.networkCount == 0 || now - offlineSinceMs >= SETUP_AP_AFTER_MS)) startAp();
-    if (apOn && conn && s.networkCount > 0 && now - connectedSinceMs >= SETUP_AP_LINGER_MS) stopAp();
+    if (apOn && conn && s.networkCount > 0) closeApWhenDone(now);
 
     if (apOn) dns.processNextRequest();
     if (servicesStarted) {
@@ -258,6 +270,12 @@ const char* deviceId() { return id; }
 IPAddress setupApIp() { return AP_IP; }
 
 void reloadNetworks() { reloadPending = true; }
+
+void openSetupAp() {
+    if (apOn) return;
+    startAp();
+    connectedSinceMs = millis();  // linger time counts from now
+}
 
 void reloadPassword() { ArduinoOTA.setPassword(settings::get().password); }
 

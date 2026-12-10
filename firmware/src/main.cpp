@@ -69,6 +69,7 @@ void sensorLoop(uint32_t now) {
 // Serial commands, one per line:
 //   factory-reset  erase settings (networks, password) and restart
 //   restart        restart the device
+//   setup-ap       open the setup access point
 void serialLoop() {
     while (Serial.available()) {
         const char c = static_cast<char>(Serial.read());
@@ -81,10 +82,12 @@ void serialLoop() {
             Serial.println("[cmd] factory reset");
             settings::factoryReset();
             ESP.restart();
+        } else if (serialLine == "setup-ap") {
+            network::openSetupAp();
         } else if (serialLine == "restart") {
             ESP.restart();
         } else if (serialLine.length()) {
-            Serial.printf("[cmd] unknown: %s (try factory-reset, restart)\n", serialLine.c_str());
+            Serial.printf("[cmd] unknown: %s (try factory-reset, restart, setup-ap)\n", serialLine.c_str());
         }
         serialLine = "";
     }

@@ -23,8 +23,8 @@ reflashing keeps the saved networks and password. `pio run -t erase` clears ever
 2. Join it from a phone or laptop: the setup page opens on its own (captive portal),
    or go to `http://172.31.250.1`.
 3. Add one or more Wi-Fi networks, set a device password and optionally the PC app address.
-4. The device connects to the strongest saved network. The setup network stays up for
-   2 minutes after that, then closes.
+4. The device connects to the strongest saved network. The setup network then closes
+   once no one has been connected to it for 5 seconds, and at the latest after 2 minutes.
 5. Later the page is available on the home network at `http://screen-rotator-xxxx.local`
    (user `admin`, the device password).
 
@@ -34,6 +34,8 @@ If no saved network is reachable for 1 minute, the setup network opens again.
 
 - From the setup page: **Factory reset**.
 - Over USB serial (115200 baud): type `factory-reset` and press Enter. Use this when the password is lost.
+
+Other serial commands: `restart`, and `setup-ap` to open the setup network on demand.
 
 ## Firmware update over Wi-Fi
 

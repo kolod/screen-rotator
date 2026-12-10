@@ -31,6 +31,10 @@ struct ScanEntry {
 // per SSID, hidden networks left out. Blocks for up to about 6 s.
 const std::vector<ScanEntry>& scan();
 
+// Opens the setup AP now. If connected to a network, it closes again by the
+// usual rules (nobody connected for a few seconds, or the linger time).
+void openSetupAp();
+
 // Call after the saved network list changes: the device reconnects using the new list.
 void reloadNetworks();
 
