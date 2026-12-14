@@ -67,13 +67,19 @@
                 <TextBlock
                     Text="Turn the monitor to its normal, wide position and let go of it. Then press Capture: the app waits for the device's next reading, a few seconds at most."
                     TextWrapping="Wrap" />
+                <InfoBar
+                    IsClosable="False"
+                    IsOpen="True"
+                    Message="Set the screen upright, not tilted back or forward, for this step and the next one. A tilted screen during setup makes the upside-down positions less reliable later. You can tilt it as you like afterwards."
+                    Severity="Informational"
+                    Title="Keep the screen vertical" />
             </StackPanel>
 
             <!-- 3. Portrait -->
             <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsPortraitStep, Mode=OneWay}">
                 <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Now turn the monitor to portrait" />
                 <TextBlock
-                    Text="Turn it 90° to the tall position, either way, and let go of it. Then press Capture."
+                    Text="Turn it 90° to the tall position, either way, and let go of it. Keep the screen vertical, as in the previous step. Then press Capture."
                     TextWrapping="Wrap" />
             </StackPanel>
 

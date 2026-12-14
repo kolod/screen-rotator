@@ -48,8 +48,8 @@ nothing until it has been set up. **Set up** on the device card opens a wizard:
 
 1. Pick the monitor the device is plugged into. **Identify** shows each monitor's number
    on its screen.
-2. Turn the monitor to landscape and press **Capture**.
-3. Turn it to portrait and press **Capture**. The two readings must be 60 to 120 degrees
+2. Turn the monitor to landscape, with the screen vertical (not tilted), and press **Capture**.
+3. Turn it to portrait, still vertical, and press **Capture**. The two readings must be 60 to 120 degrees
    apart.
 4. The app switches the monitor to portrait and asks if the picture is upright. If not,
    the monitor was turned the other way and the app flips it.
@@ -58,7 +58,22 @@ The two readings span the plane the monitor turns in (`Calibration`). A new read
 projected onto that plane and its angle from landscape picks the rotation: about 0° is
 landscape, about 90° the calibrated portrait, about 180° landscape flipped, and about 270°
 the other portrait. A reading more than 30° from all four, or one with the monitor lying
-nearly flat, leaves the rotation as it is. A monitor tilted back on its stand works too.
+nearly flat, leaves the rotation as it is.
+
+Turning the monitor around the vertical axis (swivel) and changing its height do not change
+the reading, so nothing happens. Tilting it back or forward does change it, but the projection
+removes most of the tilt. How well that works depends on the tilt during setup. With a
+vertical screen at setup, the angle is exact at any later tilt. Two readings of a tilted screen
+cannot tell its true turning axis, which leaves an error that grows with the tilt change:
+
+| Tilt during setup | Error, landscape and calibrated portrait | Error, the two flipped positions |
+|---|---|---|
+| 0° | 0° | 0° |
+| 15° | up to 9° | up to 17° |
+| 25° | up to 15° | up to 34° (past the 30° limit: no change) |
+
+(Later tilt from −10° to +35°.) That is why the wizard asks for a vertical screen. A third
+reading in a flipped position would remove the error but is not implemented.
 
 The monitor is rotated only when the result changes, so a rotation changed by hand in
 Windows settings stays until the monitor is turned. While a device is being set up, its
