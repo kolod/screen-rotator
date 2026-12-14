@@ -122,37 +122,54 @@
   })
 </script>
 
+<header>
+  <div class="bar">
+    <h1>Screen Rotator</h1>
+    {#if status}<span class="muted">{status.id} · firmware {status.version}</span>{/if}
+  </div>
+</header>
+
 <main>
-  <h1>Screen Rotator</h1>
-  {#if status}<p class="muted">{status.id} · firmware {status.version}</p>{/if}
+  {#if error || message}
+    <div class="notice" class:error={!!error} class:ok={!error} role="status">{error || message}</div>
+  {/if}
 
-  {#if error}<p class="error">{error}</p>{/if}
-  {#if message}<p class="ok">{message}</p>{/if}
-
-  <section>
-    <h2>Status</h2>
+  <section class="card status" aria-labelledby="status-title">
+    <h2 id="status-title">Status</h2>
     {#if status}
-      <dl>
-        <dt>Sensor</dt>
-        <dd>
+      <div class="tiles">
+        <div class="tile">
+          <span class="label">Sensor</span>
           {#if status.sensorOk}
-            x {status.accel.x.toFixed(2)} · y {status.accel.y.toFixed(2)} · z {status.accel.z.toFixed(2)} g
-            · {status.still ? 'still' : 'moving'}
-          {:else}<span class="error">not responding</span>{/if}
-        </dd>
-        <dt>Wi-Fi</dt>
-        <dd>
-          {#if status.wifi.connected}{status.wifi.ssid} · {status.wifi.ip} · {status.wifi.rssi} dBm{:else}not connected{/if}
-        </dd>
-        <dt>Server</dt>
-        <dd>{status.server.registered ? `registered at ${status.server.host}` : 'not registered'}</dd>
-      </dl>
+            <span class="value">{status.still ? 'At rest' : 'Moving'}</span>
+            <span class="muted mono">
+              x {status.accel.x.toFixed(2)} · y {status.accel.y.toFixed(2)} · z {status.accel.z.toFixed(2)} g
+            </span>
+          {:else}
+            <span class="value error">Not responding</span>
+          {/if}
+        </div>
+        <div class="tile">
+          <span class="label">Wi-Fi</span>
+          {#if status.wifi.connected}
+            <span class="value">{status.wifi.ssid}</span>
+            <span class="muted">{status.wifi.ip} · {status.wifi.rssi} dBm</span>
+          {:else}
+            <span class="value">Not connected</span>
+          {/if}
+        </div>
+        <div class="tile">
+          <span class="label">PC app</span>
+          <span class="value">{status.server.registered ? 'Registered' : 'Not registered'}</span>
+          <span class="muted">{status.server.host || 'broadcast'} : {status.server.port}</span>
+        </div>
+      </div>
     {:else}
       <p class="muted">Loading…</p>
     {/if}
   </section>
 
-  <section>
+  <section class="card wifi">
     <h2>Wi-Fi networks</h2>
     <p class="muted">
       The device connects to the strongest saved network in range. Up to {MAX_SAVED_NETWORKS} networks.
@@ -178,14 +195,16 @@
     <form onsubmit={saveNetwork}>
       <label>
         Network
-        <input bind:value={ssid} list="scanned" placeholder="Pick from the list or type a name" required />
+        <span class="row">
+          <input bind:value={ssid} list="scanned" placeholder="Pick from the list or type a name" required />
+          <button type="button" onclick={scan} disabled={scanning}>{scanning ? 'Scanning…' : 'Rescan'}</button>
+        </span>
         <datalist id="scanned">
           {#each networks as n (n.ssid)}
             <option value={n.ssid}>{n.rssi} dBm{n.secure ? '' : ', open'}{isSaved(n.ssid) ? ', saved' : ''}</option>
           {/each}
         </datalist>
       </label>
-      <button type="button" onclick={scan} disabled={scanning}>{scanning ? 'Scanning…' : 'Rescan'}</button>
       <label>
         Password
         <input type="password" bind:value={password} autocomplete="new-password" />
@@ -199,7 +218,7 @@
     </form>
   </section>
 
-  <section>
+  <section class="card server">
     <h2>PC app</h2>
     <form onsubmit={saveServer}>
       <label>
@@ -218,7 +237,7 @@
     </form>
   </section>
 
-  <section>
+  <section class="card password">
     <h2>Device password</h2>
     <p class="muted">
       {#if status?.passwordSet}
@@ -240,12 +259,14 @@
     </form>
   </section>
 
-  <section>
-    <h2>Reset</h2>
-    <p class="muted">
-      Erases networks, PC app settings and the password. Also available over USB serial: type
-      <code>factory-reset</code>.
-    </p>
+  <section class="card reset">
+    <div>
+      <h2>Reset</h2>
+      <p class="muted">
+        Erases networks, PC app settings and the password. Also available over USB serial: type
+        <code>factory-reset</code>.
+      </p>
+    </div>
     <button type="button" class="danger" onclick={factoryReset}>Factory reset</button>
   </section>
 </main>

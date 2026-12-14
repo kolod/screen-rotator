@@ -2,24 +2,147 @@
   font-family: system-ui, sans-serif;
   color-scheme: light dark;
   --accent: #2563eb;
+  --danger: #dc2626;
+  --good: #16a34a;
+  --surface: color-mix(in srgb, canvastext 4%, canvas);
+  --border: color-mix(in srgb, canvastext 14%, transparent);
+  --radius: 0.5rem;
 }
 
 body {
   margin: 0;
+  background: color-mix(in srgb, canvastext 2%, canvas);
 }
 
+/* Header bar across the whole window */
+header {
+  border-bottom: 1px solid var(--border);
+  background: canvas;
+}
+
+.bar,
 main {
-  max-width: 28rem;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0 1rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
 }
 
 h1 {
-  margin-bottom: 0;
+  margin: 0;
+  font-size: 1.5rem;
 }
 
-section {
-  margin-top: 1.5rem;
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/*
+ * Phone: one column of cards.
+ * PC (wide window): status across the top, Wi-Fi on the left, PC app and password on
+ * the right, reset along the bottom.
+ */
+main {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1rem 2rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 52rem) {
+  main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'notice notice'
+      'status status'
+      'wifi server'
+      'wifi password'
+      'reset reset';
+    align-items: start;
+  }
+
+  .notice { grid-area: notice; }
+  .status { grid-area: status; }
+  .wifi { grid-area: wifi; align-self: stretch; }
+  .server { grid-area: server; }
+  .password { grid-area: password; }
+  .reset { grid-area: reset; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+
+.card > p:first-of-type {
+  margin-top: 0;
+}
+
+.notice {
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+}
+
+/* Status tiles: side by side when there is room */
+.tiles {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.tile {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: canvas;
+}
+
+.tile .label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.tile .value {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reset: text on the left, button on the right */
+.reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.reset p {
+  margin: 0;
 }
 
 form {
@@ -32,25 +155,52 @@ label {
   gap: 0.25rem;
 }
 
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+
 input,
 select,
 button {
   font: inherit;
   padding: 0.5rem;
+  border-radius: 0.25rem;
+}
+
+input {
+  border: 1px solid var(--border);
+  background: canvas;
+}
+
+button {
+  border: 1px solid var(--border);
+  background: canvas;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 button[type='submit'] {
+  justify-self: start;
+  min-width: 10rem;
   background: var(--accent);
+  border-color: var(--accent);
   color: white;
-  border: none;
-  border-radius: 0.25rem;
 }
 
 button.danger {
-  background: #dc2626;
+  background: var(--danger);
+  border-color: var(--danger);
   color: white;
-  border: none;
-  border-radius: 0.25rem;
 }
 
 .saved {
@@ -63,31 +213,23 @@ button.danger {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.25rem 0;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
 }
 
-dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-}
-
-dt {
-  font-weight: 600;
-}
-
-dd {
-  margin: 0;
+.saved li:last-child {
+  border-bottom: none;
 }
 
 .muted {
-  opacity: 0.6;
+  opacity: 0.65;
 }
 
 .error {
-  color: #dc2626;
+  color: var(--danger);
 }
 
 .ok {
-  color: #16a34a;
+  color: var(--good);
 }
