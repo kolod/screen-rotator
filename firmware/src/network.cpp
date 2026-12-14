@@ -279,11 +279,11 @@ void openSetupAp() {
 
 void reloadPassword() { ArduinoOTA.setPassword(settings::get().password); }
 
-void sendRotation(int16_t degrees) {
+void sendGravity(const Vec3& g) {
     if (!connected()) return;
     const Settings& s = settings::get();
-    char msg[96];
-    const int len = snprintf(msg, sizeof(msg), "{\"id\":\"%s\",\"rotation\":%d}", id, degrees);
+    char msg[128];
+    const int len = snprintf(msg, sizeof(msg), "{\"id\":\"%s\",\"g\":[%.3f,%.3f,%.3f]}", id, g.x, g.y, g.z);
     const int ok = s.serverHost[0] ? udp.beginPacket(s.serverHost, s.serverPort)
                                    : udp.beginPacket(WiFi.broadcastIP(), s.serverPort);
     if (!ok) return;

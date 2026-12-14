@@ -4,20 +4,20 @@
 #include "config.h"
 #include "device_state.h"
 #include "mpu6500.h"
+#include "gravity.h"
 #include "network.h"
-#include "orientation.h"
 #include "settings.h"
 #include "web.h"
 
 namespace device_state {
 bool sensorOk = false;
 Vec3 accel = {0, 0, 0};
-Rotation rotation = Rotation::UNKNOWN;
+bool still = false;
 }  // namespace device_state
 
 namespace {
 Mpu6500 mpu(MPU_I2C_ADDR);
-OrientationDetector detector;
+GravityTracker tracker;
 uint32_t lastSampleMs = 0;
 uint32_t lastHeartbeatMs = 0;
 uint32_t lastDebugMs = 0;
@@ -51,18 +51,18 @@ void sensorLoop(uint32_t now) {
     }
     device_state::accel = a;
 
-    if (detector.update(a, now)) {
-        device_state::rotation = detector.current();
-        const int16_t deg = static_cast<int16_t>(device_state::rotation);
-        Serial.printf("[rot] %d\n", deg);
-        network::sendRotation(deg);
+    if (tracker.update(a, now)) {
+        const Vec3& g = tracker.settled();
+        Serial.printf("[grav] x=%+.3f y=%+.3f z=%+.3f\n", g.x, g.y, g.z);
+        network::sendGravity(g);
         lastHeartbeatMs = now;
     }
+    device_state::still = tracker.isStill(now);
 
-    // Raw data every 5 s: use it to confirm the axis mapping in config.h.
     if (now - lastDebugMs >= 5000) {
         lastDebugMs = now;
-        Serial.printf("[mpu] x=%+.2f y=%+.2f z=%+.2f angle=%.0f\n", a.x, a.y, a.z, detector.lastAngle());
+        const Vec3& f = tracker.filtered();
+        Serial.printf("[mpu] x=%+.2f y=%+.2f z=%+.2f %s\n", f.x, f.y, f.z, device_state::still ? "still" : "moving");
     }
 }
 
@@ -120,8 +120,11 @@ void loop() {
     web::loop();
     sensorLoop(now);
 
-    if (device_state::rotation != Rotation::UNKNOWN && now - lastHeartbeatMs >= HEARTBEAT_PERIOD_MS) {
+    // Repeat the last settled vector so the PC app sees the device as online
+    // and picks up its position after a restart. Not while moving: every message
+    // is a position at rest, which the PC app relies on when calibrating.
+    if (tracker.hasSettled() && device_state::still && now - lastHeartbeatMs >= HEARTBEAT_PERIOD_MS) {
         lastHeartbeatMs = now;
-        network::sendRotation(static_cast<int16_t>(device_state::rotation));
+        network::sendGravity(tracker.settled());
     }
 }

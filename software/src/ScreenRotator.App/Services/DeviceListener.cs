@@ -58,7 +58,8 @@ public sealed partial class DeviceListener(
             if (DeviceMessageParser.TryParse(result.Buffer, out var message))
             {
                 var update = registry.Process(message, result.RemoteEndPoint.Address);
-                if (update.RotationChanged) LogRotation(message.Id, (int)message.Rotation, result.RemoteEndPoint.Address);
+                if (update.IsNew) LogNewDevice(message.Id, result.RemoteEndPoint.Address);
+                LogGravity(message.Id, message.Gravity.X, message.Gravity.Y, message.Gravity.Z);
             }
             else
             {
@@ -76,8 +77,11 @@ public sealed partial class DeviceListener(
     [LoggerMessage(Level = LogLevel.Warning, Message = "UDP receive failed")]
     private partial void LogReceiveFailed(Exception e);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Device {Id} reports {Degrees} deg (from {Address})")]
-    private partial void LogRotation(string id, int degrees, IPAddress address);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {Id} found at {Address}")]
+    private partial void LogNewDevice(string id, IPAddress address);
+
+    [LoggerMessage(Level = LogLevel.Trace, Message = "Device {Id}: g = [{X:0.000}, {Y:0.000}, {Z:0.000}]")]
+    private partial void LogGravity(string id, float x, float y, float z);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Ignored invalid datagram from {EndPoint}")]
     private partial void LogInvalid(IPEndPoint endPoint);

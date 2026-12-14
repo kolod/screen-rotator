@@ -9,63 +9,44 @@ using ScreenRotator.Core.Settings;
 
 namespace ScreenRotator.App.ViewModels;
 
-/// <summary>A choice in a device's "monitor" drop-down. <see cref="MonitorId"/> null = not linked.</summary>
-public sealed record MonitorOption(string? MonitorId, string Label)
-{
-    public static readonly MonitorOption None = new(null, "Not linked");
-    public override string ToString() => Label;
-}
-
-public sealed partial class DisplayItemViewModel(DisplayInfo display) : ObservableObject
+public sealed partial class DisplayItemViewModel(DisplayInfo display, string? linkedDevice) : ObservableObject
 {
     public DisplayInfo Display { get; } = display;
     public string Name => Display.Name;
     public string Details =>
-        $"{Display.Width} × {Display.Height} · {Display.Rotation.ToDisplayString()}{(Display.IsPrimary ? " · primary" : "")} · {Display.AdapterName}";
+        $"{Display.Width} × {Display.Height} · {Display.Rotation.ToDisplayString()}{(Display.IsPrimary ? " · primary" : "")} · {Display.AdapterName}"
+        + (linkedDevice is null ? " · no device" : $" · {linkedDevice}");
 }
 
-public sealed partial class DeviceItemViewModel : ObservableObject
+public sealed partial class DeviceItemViewModel(MainPageViewModel owner, DeviceState state) : ObservableObject
 {
-    private readonly MainPageViewModel _owner;
-    private bool _syncing;
-
-    public DeviceItemViewModel(MainPageViewModel owner, DeviceState state)
-    {
-        _owner = owner;
-        Id = state.Id;
-        State = state;
-    }
-
-    public string Id { get; }
-
-    public ObservableCollection<MonitorOption> MonitorOptions => _owner.MonitorOptions;
+    public string Id { get; } = state.Id;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Details))]
-    public partial DeviceState State { get; set; }
+    [NotifyPropertyChangedFor(nameof(Status))]
+    public partial DeviceState State { get; set; } = state;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Details))]
+    [NotifyPropertyChangedFor(nameof(Status))]
     public partial bool IsOnline { get; set; }
 
+    /// <summary>The linked monitor and its rotation, or a hint to set the device up.</summary>
     [ObservableProperty]
-    public partial MonitorOption? SelectedMonitor { get; set; }
+    public partial string LinkText { get; set; } = "";
 
-    public string Details =>
-        $"{(IsOnline ? "Online" : "Offline")} · {State.Rotation.ToDisplayString()} · {State.Address}";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SetupLabel))]
+    public partial bool IsLinked { get; set; }
 
-    /// <summary>Sets the selection from settings without treating it as a user change.</summary>
-    internal void SyncSelection(MonitorOption option)
-    {
-        _syncing = true;
-        SelectedMonitor = option;
-        _syncing = false;
-    }
+    public string SetupLabel => IsLinked ? "Recalibrate" : "Set up";
 
-    partial void OnSelectedMonitorChanged(MonitorOption? value)
-    {
-        if (!_syncing && value is not null) _owner.Link(this, value.MonitorId);
-    }
+    public string Status => $"{(IsOnline ? "Online" : "Offline")} · {State.Address}";
+
+    [RelayCommand]
+    private void Setup() => owner.RequestSetup(Id);
+
+    [RelayCommand]
+    private void Unlink() => owner.Unlink(Id);
 }
 
 public sealed partial class MainPageViewModel : ObservableObject, IDisposable
@@ -76,6 +57,7 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     private readonly RotationCoordinator _coordinator;
     private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly DispatcherQueueTimer _timer;
+    private IReadOnlyList<DisplayInfo> _displayList = [];
 
     public MainPageViewModel(
         DeviceRegistry registry,
@@ -108,9 +90,11 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         _ = RefreshDisplaysAsync();
     }
 
+    /// <summary>The user wants to set up (or recalibrate) a device; the page navigates to the wizard.</summary>
+    public event EventHandler<string>? SetupRequested;
+
     public ObservableCollection<DeviceItemViewModel> Devices { get; } = [];
     public ObservableCollection<DisplayItemViewModel> Displays { get; } = [];
-    public ObservableCollection<MonitorOption> MonitorOptions { get; } = [MonitorOption.None];
 
     public string ListenerStatus { get; }
 
@@ -126,32 +110,40 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     partial void OnPausedChanged(bool value) => _settings.Update(s => s with { Paused = value });
 
     [RelayCommand]
-    private async Task RefreshDisplaysAsync()
+    public async Task RefreshDisplaysAsync()
     {
-        var displays = await _displays.GetDisplaysAsync();
+        _displayList = await _displays.GetDisplaysAsync();
         Displays.Clear();
-        foreach (var d in displays) Displays.Add(new DisplayItemViewModel(d));
-
-        MonitorOptions.Clear();
-        MonitorOptions.Add(MonitorOption.None);
-        foreach (var d in displays) MonitorOptions.Add(new MonitorOption(d.MonitorId, $"{d.Name} ({d.AdapterName})"));
-        SyncSelections();
-    }
-
-    internal void Link(DeviceItemViewModel device, string? monitorId)
-    {
-        _settings.Update(s => s.WithLink(device.Id, monitorId));
-        if (monitorId is not null) _coordinator.Apply(device.State);
-    }
-
-    private void SyncSelections()
-    {
-        foreach (var device in Devices)
+        foreach (var d in _displayList)
         {
-            var monitorId = _settings.Current.FindLink(device.Id)?.MonitorId;
-            device.SyncSelection(MonitorOptions.FirstOrDefault(o => o.MonitorId == monitorId)
-                                 ?? new MonitorOption(monitorId, "Disconnected monitor"));
+            Displays.Add(new DisplayItemViewModel(d, _settings.Current.FindLinkForMonitor(d.MonitorId)?.DeviceId));
         }
+        foreach (var device in Devices) UpdateLink(device);
+    }
+
+    internal void RequestSetup(string deviceId) => SetupRequested?.Invoke(this, deviceId);
+
+    internal void Unlink(string deviceId) => _settings.Update(s => s.WithoutLink(deviceId));
+
+    private void UpdateLink(DeviceItemViewModel device)
+    {
+        var link = _settings.Current.FindLink(device.Id);
+        device.IsLinked = link is not null;
+        if (link is null)
+        {
+            device.LinkText = "Not set up: this device rotates nothing yet.";
+            return;
+        }
+
+        var display = _displayList.FirstOrDefault(d => d.MonitorId == link.MonitorId);
+        var monitor = display is null ? "Disconnected monitor" : $"{display.Name} ({display.AdapterName})";
+        if (link.Calibration is null)
+        {
+            device.LinkText = $"{monitor} · needs recalibration";
+            return;
+        }
+        var position = _coordinator.RotationFor(device.State)?.ToDisplayString() ?? "between positions";
+        device.LinkText = $"{monitor} · device says {position}";
     }
 
     private void RefreshOnline()
@@ -167,17 +159,19 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         {
             item = new DeviceItemViewModel(this, update.Device);
             Devices.Add(item);
-            SyncSelections();
         }
+        var before = _coordinator.RotationFor(item.State);
         item.State = update.Device;
         item.IsOnline = true;
         DeviceCount = Devices.Count;
-        if (update.RotationChanged) _ = RefreshDisplaysAsync();  // a monitor may have rotated
+        UpdateLink(item);
+        if (_coordinator.RotationFor(item.State) != before) _ = RefreshDisplaysAsync();  // its monitor may have rotated
     });
 
     private void OnSettingsChanged(object? sender, AppSettings settings) => _dispatcher.TryEnqueue(() =>
     {
         if (Paused != settings.Paused) Paused = settings.Paused;
+        _ = RefreshDisplaysAsync();
     });
 
     public void Dispose()

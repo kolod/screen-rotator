@@ -53,6 +53,7 @@ public partial class App : Application
         builder.Services.AddHostedService(sp => sp.GetRequiredService<RotationCoordinator>());
 
         builder.Services.AddTransient<MainPageViewModel>();
+        builder.Services.AddTransient<SetupViewModel>();
         return builder.Build();
     }
 

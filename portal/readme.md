@@ -37,7 +37,7 @@ and that password; the browser asks for it once when the page opens.
 | Method | Path | Body / response |
 |---|---|---|
 | GET | `/` | The portal page (gzipped HTML) |
-| GET | `/api/status` | `{id, version, rotation, sensorOk, accel:{x,y,z}, wifi:{ssid, connected, ip, rssi, setupAp}, server:{host, port, name, registered}, passwordSet}` |
+| GET | `/api/status` | `{id, version, sensorOk, still, accel:{x,y,z}, wifi:{ssid, connected, ip, rssi, setupAp}, server:{host, port, name, registered}, passwordSet}` |
 | GET | `/api/networks` | Scan for networks in range: `[{ssid, rssi, secure}]`. Takes about 2 s |
 | GET | `/api/wifi` | Saved networks: `[{ssid}]`. Passwords are never returned |
 | POST | `/api/wifi` | `{ssid, password}` → `{ok}`. Adds a network, or replaces the password of a saved one. Password empty (open network) or 8-64 characters. `409` when 5 networks are already saved |
@@ -46,7 +46,8 @@ and that password; the browser asks for it once when the page opens.
 | POST | `/api/password` | `{password}` (8-64 characters) → `{ok}`. Sets the device password, also used for OTA updates |
 | POST | `/api/factory-reset` | Erases all settings and restarts → `{ok}` |
 
-`rotation` is 0, 90, 180, 270, or -1 when unknown.
-The device keeps up to 5 networks and connects to the strongest one in range
-(`ESP8266WiFiMulti`), so it can move between home, office and a hotspot without new setup.
+`accel` is the raw accelerometer reading in g; `still` is true when the device has not moved
+for a moment. The device does not know the screen rotation: the PC app works it out from the
+gravity vector and the device's calibration.
+The device keeps up to 5 networks and connects to the strongest one in range, so it can move between home, office and a hotspot without new setup.
 Keep `src/lib/api.ts`, `scripts/mock-device.ts` and `firmware/src/web.cpp` in step with this table.

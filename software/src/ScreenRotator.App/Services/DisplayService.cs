@@ -8,11 +8,15 @@ namespace ScreenRotator.App.Services;
 
 /// <param name="AdapterName">GDI device name, e.g. <c>\\.\DISPLAY1</c>. Can change between sessions.</param>
 /// <param name="MonitorId">Monitor device interface path: stable, used to link devices to monitors.</param>
+/// <param name="X">Left edge on the desktop, in physical pixels.</param>
+/// <param name="Y">Top edge on the desktop, in physical pixels.</param>
 public sealed record DisplayInfo(
     string AdapterName,
     string MonitorId,
     string Name,
     Rotation Rotation,
+    int X,
+    int Y,
     int Width,
     int Height,
     bool IsPrimary);
@@ -31,6 +35,8 @@ public sealed partial class DisplayService(ILogger<DisplayService> logger)
                 monitorId,
                 await GetFriendlyNameAsync(monitorId) ?? adapter,
                 FromOrientation(mode.Anonymous1.Anonymous2.dmDisplayOrientation),
+                mode.Anonymous1.Anonymous2.dmPosition.x,
+                mode.Anonymous1.Anonymous2.dmPosition.y,
                 (int)mode.dmPelsWidth,
                 (int)mode.dmPelsHeight,
                 primary));
@@ -127,8 +133,8 @@ public sealed partial class DisplayService(ILogger<DisplayService> logger)
         }
     }
 
-    // DMDO_90 is what Windows Settings calls "Portrait"; the device reports 90 for the same position.
-    // The exact pairing is confirmed per monitor in setup mode (not implemented yet).
+    // DMDO_90 is what Windows Settings calls "Portrait". Which portrait matches which way the monitor
+    // turns is asked once per device during setup (Calibration.PortraitAs).
     private static Rotation FromOrientation(DEVMODE_DISPLAY_ORIENTATION o) => o switch
     {
         DEVMODE_DISPLAY_ORIENTATION.DMDO_90 => Rotation.Portrait,

@@ -65,7 +65,7 @@ void handleStatus() {
     JsonDocument doc;
     doc["id"] = network::deviceId();
     doc["version"] = FW_VERSION;
-    doc["rotation"] = static_cast<int>(device_state::rotation);
+    doc["still"] = device_state::still;
     doc["sensorOk"] = device_state::sensorOk;
     JsonObject accel = doc["accel"].to<JsonObject>();
     accel["x"] = serialized(String(device_state::accel.x, 2));

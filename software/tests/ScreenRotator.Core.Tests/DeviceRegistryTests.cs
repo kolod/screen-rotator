@@ -1,6 +1,6 @@
 using System.Net;
+using System.Numerics;
 using Microsoft.Extensions.Time.Testing;
-using ScreenRotator.Core;
 using ScreenRotator.Core.Devices;
 using ScreenRotator.Core.Protocol;
 
@@ -12,32 +12,21 @@ public sealed class DeviceRegistryTests
     private static readonly IPAddress Address = IPAddress.Parse("192.168.1.42");
 
     [TestMethod]
-    public void FirstMessageIsNewAndChangesRotation()
+    public void FirstMessageIsNew()
     {
         var registry = new DeviceRegistry(new FakeTimeProvider());
-        var update = registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
-        Assert.IsTrue(update.IsNew);
-        Assert.IsTrue(update.RotationChanged);
+        Assert.IsTrue(registry.Process(new DeviceMessage("a", Vector3.UnitX), Address).IsNew);
+        Assert.IsFalse(registry.Process(new DeviceMessage("a", Vector3.UnitX), Address).IsNew);
     }
 
     [TestMethod]
-    public void HeartbeatWithSameRotationIsNotAChange()
+    public void KeepsLatestGravity()
     {
         var registry = new DeviceRegistry(new FakeTimeProvider());
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
-        var update = registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
-        Assert.IsFalse(update.IsNew);
-        Assert.IsFalse(update.RotationChanged);
-    }
-
-    [TestMethod]
-    public void NewRotationIsAChange()
-    {
-        var registry = new DeviceRegistry(new FakeTimeProvider());
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
-        var update = registry.Process(new DeviceMessage("a", Rotation.Portrait), Address);
-        Assert.IsTrue(update.RotationChanged);
-        Assert.AreEqual(Rotation.Portrait, registry.Devices.Single().Rotation);
+        registry.Process(new DeviceMessage("a", Vector3.UnitX), Address);
+        registry.Process(new DeviceMessage("a", Vector3.UnitY), Address);
+        Assert.AreEqual(Vector3.UnitY, registry.Find("a")!.Gravity);
+        Assert.IsNull(registry.Find("b"));
     }
 
     [TestMethod]
@@ -46,8 +35,8 @@ public sealed class DeviceRegistryTests
         var registry = new DeviceRegistry(new FakeTimeProvider());
         var updates = new List<DeviceUpdate>();
         registry.DeviceUpdated += (_, u) => updates.Add(u);
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
+        registry.Process(new DeviceMessage("a", Vector3.UnitX), Address);
+        registry.Process(new DeviceMessage("a", Vector3.UnitX), Address);
         Assert.HasCount(2, updates);
     }
 
@@ -56,7 +45,7 @@ public sealed class DeviceRegistryTests
     {
         var time = new FakeTimeProvider();
         var registry = new DeviceRegistry(time);
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
+        registry.Process(new DeviceMessage("a", Vector3.UnitX), Address);
         var device = registry.Devices.Single();
 
         time.Advance(DeviceRegistry.OfflineAfter - TimeSpan.FromSeconds(1));
@@ -69,8 +58,8 @@ public sealed class DeviceRegistryTests
     public void ListsDevicesSortedById()
     {
         var registry = new DeviceRegistry(new FakeTimeProvider());
-        registry.Process(new DeviceMessage("b", Rotation.Landscape), Address);
-        registry.Process(new DeviceMessage("a", Rotation.Landscape), Address);
+        registry.Process(new DeviceMessage("b", Vector3.UnitX), Address);
+        registry.Process(new DeviceMessage("a", Vector3.UnitX), Address);
         Assert.AreEqual("a,b", string.Join(",", registry.Devices.Select(d => d.Id)));
     }
 }

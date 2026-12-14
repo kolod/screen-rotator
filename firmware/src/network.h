@@ -6,8 +6,10 @@
 
 #include <vector>
 
+#include "mpu6500.h"
+
 // Wi-Fi station with several saved networks, setup access point with captive
-// DNS, mDNS, OTA updates and the rotation message to the PC app.
+// DNS, mDNS, OTA updates and the gravity message to the PC app.
 namespace network {
 
 void begin();
@@ -41,8 +43,8 @@ void reloadNetworks();
 // Call after the device password changes: OTA uses it.
 void reloadPassword();
 
-// Sends {"rotation":<deg>} to the PC app by UDP: to the configured server
-// host if set, otherwise as a broadcast on the local network.
-void sendRotation(int16_t degrees);
+// Sends {"id":"<id>","g":[x,y,z]} (gravity in g, device axes) to the PC app by
+// UDP: to the configured server host if set, otherwise as a broadcast.
+void sendGravity(const Vec3& g);
 
 }  // namespace network

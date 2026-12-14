@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="ScreenRotator.App.SetupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:ScreenRotator.App.ViewModels"
+    mc:Ignorable="d">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="860" Padding="36,8,36,36" Spacing="12">
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Cancel setup"
+                    Command="{x:Bind ViewModel.CancelCommand}"
+                    Style="{StaticResource NavigationBackButtonNormalStyle}"
+                    ToolTipService.ToolTip="Cancel setup" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Set up device" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.DeviceId, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock
+                Margin="0,12,0,0"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.StepText, Mode=OneWay}" />
+
+            <!-- 1. Monitor -->
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsMonitorStep, Mode=OneWay}">
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Which monitor is the device plugged into?" />
+                <TextBlock
+                    Text="The device will rotate only this monitor. Not sure which one it is? Identify shows each monitor's number on its screen."
+                    TextWrapping="Wrap" />
+                <ListView
+                    ItemsSource="{x:Bind ViewModel.Displays}"
+                    SelectedItem="{x:Bind ViewModel.SelectedDisplay, Mode=TwoWay}"
+                    SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DisplayChoice">
+                            <TextBlock Margin="0,8" Text="{x:Bind Label}" />
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <TextBlock
+                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                    Text="{x:Bind ViewModel.SelectedNote, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{x:Bind ViewModel.IdentifyCommand}" Content="Identify" />
+                    <Button
+                        Command="{x:Bind ViewModel.NextCommand}"
+                        Content="Next"
+                        Style="{StaticResource AccentButtonStyle}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 2. Landscape -->
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsLandscapeStep, Mode=OneWay}">
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Put the monitor in landscape" />
+                <TextBlock
+                    Text="Turn the monitor to its normal, wide position and let go of it. Then press Capture: the app waits for the device's next reading, a few seconds at most."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- 3. Portrait -->
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsPortraitStep, Mode=OneWay}">
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Now turn the monitor to portrait" />
+                <TextBlock
+                    Text="Turn it 90° to the tall position, either way, and let go of it. Then press Capture."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Capture (steps 2 and 3) -->
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsCapturing, Mode=OneWay}">
+                <ProgressBar IsIndeterminate="True" />
+                <TextBlock Text="Waiting for the device… keep the monitor still." />
+            </StackPanel>
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.IsCaptureStep, Mode=OneWay}">
+                <Button Command="{x:Bind ViewModel.BackCommand}" Content="Back" />
+                <Button
+                    Command="{x:Bind ViewModel.CaptureCommand}"
+                    Content="Capture"
+                    Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+
+            <!-- 4. Confirm -->
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsConfirmStep, Mode=OneWay}">
+                <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Is the picture upright?" />
+                <TextBlock
+                    Text="The monitor has been switched to portrait. If the picture is upside down, the monitor was turned the other way: press No and it flips."
+                    TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{x:Bind ViewModel.BackCommand}" Content="Back" />
+                    <Button Command="{x:Bind ViewModel.FlipCommand}" Content="No, it is upside down" />
+                    <Button
+                        Command="{x:Bind ViewModel.SaveCommand}"
+                        Content="Yes, save"
+                        Style="{StaticResource AccentButtonStyle}" />
+                </StackPanel>
+            </StackPanel>
+
+            <InfoBar
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                Message="{x:Bind ViewModel.Error, Mode=OneWay}"
+                Severity="Warning" />
+
+            <TextBlock
+                Margin="0,12,0,0"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.Reading, Mode=OneWay}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

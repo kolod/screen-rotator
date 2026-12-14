@@ -3,7 +3,8 @@
 export interface Status {
   id: string
   version: string
-  rotation: 0 | 90 | 180 | 270 | -1
+  /** No movement for a moment; the PC app is sent the gravity vector only then. */
+  still: boolean
   sensorOk: boolean
   accel: { x: number; y: number; z: number }
   wifi: { ssid: string; connected: boolean; ip: string; rssi: number; setupAp: boolean }

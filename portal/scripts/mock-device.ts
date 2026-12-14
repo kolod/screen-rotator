@@ -35,7 +35,7 @@ export function mockDevice(): Plugin {
           return json(res, {
             id: 'screen-rotator-b9c4',
             version: 'dev',
-            rotation: 0,
+            still: true,
             sensorOk: true,
             accel: { x: +Math.sin(t).toFixed(2), y: -+Math.cos(t).toFixed(2), z: 0.05 },
             wifi: { ...state.wifi, setupAp: false },

@@ -13,23 +13,18 @@ constexpr uint32_t I2C_CLOCK_HZ = 100000;
 // ---- MPU-6500 ----
 constexpr uint8_t MPU_I2C_ADDR = 0x68;  // AD0 tied to GND via R8
 
-// Axis mapping from sensor frame to screen frame.
-// The sensor sits on the bottom side of the board, so the mapping has to be
-// confirmed on real hardware: tilt the board and watch the serial log.
-// SCREEN_X/Y pick a sensor axis (0 = X, 1 = Y, 2 = Z); SIGN flips it.
-constexpr uint8_t SCREEN_X_AXIS = 0;
-constexpr int8_t SCREEN_X_SIGN = 1;
-constexpr uint8_t SCREEN_Y_AXIS = 1;
-constexpr int8_t SCREEN_Y_SIGN = 1;
-
-// ---- Orientation detection ----
+// ---- Gravity reporting ----
+// The device does not decide the screen rotation: it can sit in a USB port at
+// any angle. It reports the gravity vector, and the PC app turns it into a
+// rotation using a per-device calibration (landscape + portrait positions).
 constexpr uint32_t SAMPLE_PERIOD_MS = 20;      // 50 Hz
-constexpr float MIN_PLANE_G = 0.5f;            // ignore when the screen lies flat
-constexpr float SNAP_TOLERANCE_DEG = 30.0f;    // accept +-30 deg around 0/90/180/270
-constexpr uint32_t STABLE_TIME_MS = 500;       // orientation must hold this long
+constexpr float FILTER_ALPHA = 0.25f;          // low-pass filter weight of a new sample
+constexpr float STILL_ANGLE_DEG = 1.5f;        // movement smaller than this counts as still
+constexpr uint32_t STILL_TIME_MS = 300;        // must be still this long before reporting
+constexpr float REPORT_ANGLE_DEG = 2.0f;       // report when the settled vector moved more than this
 
 // ---- Firmware ----
-constexpr char FW_VERSION[] = "0.2.0";
+constexpr char FW_VERSION[] = "0.3.0";
 
 // ---- Network ----
 // Device ID, hostname and setup access point name: "<prefix>-xxxx",

@@ -133,12 +133,11 @@
     <h2>Status</h2>
     {#if status}
       <dl>
-        <dt>Rotation</dt>
-        <dd>{status.rotation >= 0 ? `${status.rotation}°` : 'unknown'}</dd>
         <dt>Sensor</dt>
         <dd>
           {#if status.sensorOk}
             x {status.accel.x.toFixed(2)} · y {status.accel.y.toFixed(2)} · z {status.accel.z.toFixed(2)} g
+            · {status.still ? 'still' : 'moving'}
           {:else}<span class="error">not responding</span>{/if}
         </dd>
         <dt>Wi-Fi</dt>
