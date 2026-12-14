@@ -3,7 +3,8 @@
     { "name": "firmware", "path": "firmware" },
     { "name": "portal", "path": "portal" },
     { "name": "hardware", "path": "hardware" },
-    { "name": "software", "path": "software" }
+    { "name": "software", "path": "software" },
+    { "name": "github", "path": ".github" }
   ],
   "settings": {
     "workbench.editorAssociations": {

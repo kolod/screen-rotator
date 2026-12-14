@@ -1,0 +1,58 @@
+name: PC app
+
+on:
+  push:
+    branches: [main]
+    paths: [software/**, .github/workflows/software.yml]
+  pull_request:
+    paths: [software/**, .github/workflows/software.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+defaults:
+  run:
+    working-directory: software
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: software/global.json
+
+      - run: dotnet build ScreenRotator.slnx -c Release
+      - run: dotnet test ScreenRotator.slnx -c Release --no-build
+
+  publish:
+    name: Publish (${{ matrix.platform }})
+    needs: test
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        platform: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: software/global.json
+
+      # Self-contained: the folder runs on a clean Windows 10/11 without installing .NET
+      # or the Windows App SDK runtime.
+      - run: dotnet publish src/ScreenRotator.App -c Release -p:Platform=${{ matrix.platform }} -o publish
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ScreenRotator-win-${{ matrix.platform }}
+          path: software/publish
+          retention-days: 14

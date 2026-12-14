@@ -1,0 +1,39 @@
+# Weekly dependency updates. Minor and patch updates of each ecosystem come as one
+# pull request; major updates come one per pull request, as they may need code changes.
+# PlatformIO (firmware/platformio.ini) is not supported by Dependabot.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Setup page (Svelte, Vite)
+  - package-ecosystem: npm
+    directory: /portal
+    schedule:
+      interval: weekly
+    groups:
+      portal:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # PC app packages (Directory.Packages.props)
+  - package-ecosystem: nuget
+    directory: /software
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # .NET SDK in software/global.json
+  - package-ecosystem: dotnet-sdk
+    directory: /software
+    schedule:
+      interval: weekly

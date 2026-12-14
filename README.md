@@ -1,5 +1,8 @@
 # Screen Rotator
 
+[![Firmware](https://github.com/kolod/screen-rotator/actions/workflows/firmware.yml/badge.svg)](https://github.com/kolod/screen-rotator/actions/workflows/firmware.yml)
+[![PC app](https://github.com/kolod/screen-rotator/actions/workflows/software.yml/badge.svg)](https://github.com/kolod/screen-rotator/actions/workflows/software.yml)
+
 A small USB device that makes a pivoting monitor rotate the Windows desktop on its own.
 Plug it into a USB port on the monitor, turn the monitor to portrait, and the screen
 orientation follows, with no hotkeys and no display settings dialog.

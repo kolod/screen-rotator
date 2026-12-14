@@ -1,7 +1,11 @@
 // Gzips dist/index.html and writes it as a C array for the firmware:
 // ../firmware/include/portal_html.h
+//
+// With --check it writes nothing and fails if the header holds a different page
+// (used by CI). It compares the unpacked HTML, not the gzip bytes, which can
+// differ between zlib versions.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -27,5 +31,17 @@ ${bytes.join('\n')}
 `
 
 const out = resolve(root, '../firmware/include/portal_html.h')
+
+if (process.argv.includes('--check')) {
+  const array = readFileSync(out, 'utf8').split('PROGMEM = {')[1] ?? ''
+  const committed = gunzipSync(Buffer.from([...array.matchAll(/0x([0-9a-f]{2})/g)].map((m) => parseInt(m[1], 16))))
+  if (!committed.equals(html)) {
+    console.error(`portal: ${out} is out of date. Run "npm run build" in portal/ and commit the header.`)
+    process.exit(1)
+  }
+  console.log(`portal: ${out} is up to date`)
+  process.exit(0)
+}
+
 writeFileSync(out, header)
 console.log(`portal: ${html.length} bytes -> ${gz.length} bytes gzip -> ${out}`)
