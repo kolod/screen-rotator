@@ -105,3 +105,7 @@ Gerber files are not kept in the repository; they are published with each releas
 
 Opening `screen-rotator.code-workspace` in VS Code gives each part its own workspace
 folder, so the PlatformIO extension picks up the firmware project.
+
+## License
+
+[GNU General Public License v3.0](LICENSE).
